@@ -72,6 +72,23 @@ def resolve(names, packs, seen=None, out=None):
     return out
 
 
+def shape_here():
+    """The layers this device already runs. A plain Brainstem has none, and an agent file needs none."""
+    sys.path.insert(0, str(HOME))
+    if not (HOME / "chain.jsonl").exists():
+        return []
+    import hologram  # installed beside the supervisor
+    chain = hologram.Chain(HOME / "chain.jsonl")
+    shape = chain.authorised()[0] if chain.frames else None
+    return [{k: p[k] for k in KEYS} for p in shape["parts"]] if shape else []
+
+
+def saved_as(entry):
+    """The file name of a catalog agent here: the Brainstem loads only *_agent.py, whatever its address in RAR ends in."""
+    name = re.sub(r"\.card$", "", entry["_file"].rsplit("/", 1)[-1])
+    return name if name.endswith("_agent.py") else re.sub(r"\.py$", "", name) + "_agent.py"
+
+
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -225,7 +242,7 @@ def install_ledger(chosen, catalog, reg, agents, extras, adir, skip, present, ha
     sources = [(n, pj.get("files", {}), pj.get("install") or {}) for n, pj in chosen]
     for n in catalog:
         e = next(e for e in reg["agents"] if e["name"] == n)
-        sources.append((n, {e["_file"].rsplit("/", 1)[-1]: {"sha256": e["_sha256"]}}, {}))
+        sources.append((n, {saved_as(e): {"sha256": e["_sha256"]}}, {}))
     backups = {}
     for name, files, inst in sources:
         old = installed.get(name, {})
@@ -298,11 +315,7 @@ def remove(a, kernel, present=None):
         if "mark" in remaining[name]:
             remaining[name]["required_by"] = parents
     if present is None:
-        sys.path.insert(0, str(HOME))
-        import hologram
-        chain = hologram.Chain(HOME / "chain.jsonl")
-        shape, _ = chain.authorised()
-        present = [{k: p[k] for k in KEYS} for p in shape["parts"]] if shape else []
+        present = shape_here()
     owners = {}
     for name, entry in remaining.items():
         for kind in ("agents", "extras"):
@@ -448,14 +461,7 @@ def main():
     say = (lambda *x, **k: None) if a.plan_json else print
     say("Packs:", ", ".join(n for n, _ in chosen))
 
-    # present shape (what the device already runs)
-    sys.path.insert(0, str(HOME))
-    import hologram  # noqa: E402  (installed beside the supervisor)
-    chain = hologram.Chain(HOME / "chain.jsonl")
-    present = []
-    if chain.frames:
-        shape, _ = chain.authorised()
-        present = [{k: p[k] for k in KEYS} for p in shape["parts"]]
+    present = shape_here()
 
     parts, agents, refusals, extras = list(present), [], [], []
     for n, pj in chosen:
@@ -496,7 +502,7 @@ def main():
         e = by_name.get(name)
         if not e or not e.get("_file") or not e.get("_sha256"):
             refusals.append(f"{name} is not in the RAR catalog"); continue
-        f = e["_file"].rsplit("/", 1)[1]
+        f = saved_as(e)
         if f in skip or any(x[2] == e["_sha256"] for x in agents):
             continue
         agents.append([f, f"{RAR}/{e['_file']}", e["_sha256"], name])
@@ -531,6 +537,11 @@ def main():
             for part in (dpj.get("install") or {}).get("parts") or []:
                 if part["id"] in skip:
                     warn.append(f"{n} relies on {part['id']} from {inc}, which you left out")
+    for n, pj in chosen:
+        inst = pj.get("install") or {}
+        if not (inst.get("parts") or inst.get("includes")
+                or any(f.endswith(("_agent.py",) + EXTRA) for f in pj.get("files") or {})):
+            warn.append(f"{n} puts nothing into a Brainstem; what it is for: https://kody-w.github.io/RAR/a/{n}/")
     warn = sorted(set(warn))
     if a.plan_json:
         print(json.dumps({"packs": [n for n, _ in chosen], "refused": refusals, "warnings": warn,
@@ -569,7 +580,7 @@ def main():
     record = HOME / "packs.json"
     have = json.loads(record.read_text()) if record.exists() else {"packs": []}
     changes, before = Changes(), snapshot_state()
-    switched = False
+    switched = fresh = False
     try:
         have = install_ledger(chosen, catalog, reg, agents, extras, adir, skip, present, have, changes,
                               set(a.packs))
@@ -605,6 +616,7 @@ def main():
             if path.is_file() and path.read_bytes() == b:
                 print(f"  {f}: already installed")
                 continue
+            fresh = True
             changes.write(path, b)
             print(f"  {f}: installed in {path.parent}")
         if new_parts:
@@ -613,6 +625,8 @@ def main():
         changes.write(record, json.dumps(have, indent=1).encode())
     except (OSError, ValueError, TimeoutError, subprocess.SubprocessError) as error:
         return failed("installed", error, changes, before, a, switched)
+    if not (new_parts or bodies or fresh):
+        print("Nothing new was added: your Brainstem had it all already, or there was nothing in it for a Brainstem.")
     print("Done. Your Brainstem now has: " + ", ".join(have["packs"]))
     return 0
 

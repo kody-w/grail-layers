@@ -63,6 +63,8 @@ def world(tmp_path, monkeypatch):
         "starter-personal": {},
         "senses": {"pulse_sense.py": "pulse_sense.py"},
         "Nested": {},
+        "Paper": {},
+        "Catalog": {"saw.py": "x_agent.py", "deck_agent.py.card": "replacement_agent.py"},
     }
     part = {"id": "@fixture/layer", "kind": "layer", "point": "agents",
             "file": "layer.py", "sha256": sha(b"layer"), "locator": "https://fixture.invalid/layer.py"}
@@ -100,7 +102,9 @@ def world(tmp_path, monkeypatch):
             elif path == "registry.json":
                 self.reply({"stack_packs": [{"name": n, "path": n, "_verified": True} for n in files],
                             "agents": [{"name": "@fixture/x_agent", "_file": "A/x_agent.py",
-                                        "_sha256": manifests["A"]["files"]["x_agent.py"]["sha256"]}]})
+                                        "_sha256": manifests["A"]["files"]["x_agent.py"]["sha256"]}]
+                                      + [{"name": "@fixture/" + f.split(".")[0], "_file": "Catalog/" + f, "_sha256": m["sha256"]}
+                                         for f, m in manifests["Catalog"]["files"].items()]})
             else:
                 name, filename = path.split("/", 1)
                 if filename == "pack.json":
@@ -363,6 +367,46 @@ def test_catalog_agent_has_ledger_and_can_be_removed(world):
     assert w.ledger()["installed"]["@fixture/x_agent"]["agents"]["x_agent.py"]
     w.run("--remove", "@fixture/x_agent")
     assert not list(w.agents.iterdir())
+
+
+@pytest.mark.parametrize("name, saved", [("@fixture/saw", "saw_agent.py"), ("@fixture/deck_agent", "deck_agent.py")])
+def test_catalog_agent_is_saved_under_a_name_the_brainstem_loads(world, name, saved):
+    """RAR has saw.py and deck_agent.py.card; both stopped with "unsafe package file name"."""
+    w = world
+    w.run(name)
+    assert [p.name for p in w.agents.iterdir()] == [saved]
+    w.run("--remove", name)
+    assert not list(w.agents.iterdir())
+
+
+def test_a_plain_brainstem_needs_no_layers_for_an_agent(world):
+    """What Easy Mode asks first. Downloaded by itself, packs.py stopped with "No module named 'hologram'"."""
+    w = world
+    alone = w.root / "downloaded" / "packs.py"
+    alone.parent.mkdir()
+    alone.write_bytes((ROOT / "packs.py").read_bytes())
+
+    def run(*args):
+        result = subprocess.run([sys.executable, str(alone), "--kernel", str(w.kernel), "--port", w.env["RAR_PAGES"].rsplit(":", 1)[1], *args],
+                                env=w.env, capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    plan = json.loads(run("--plan-json", "@fixture/x_agent"))
+    assert plan["refused"] == [] and plan["agents"][0][0] == "x_agent.py"
+    run("@fixture/x_agent")
+    assert (w.agents / "x_agent.py").exists()
+    run("--remove", "@fixture/x_agent")
+    assert not list(w.agents.iterdir())
+
+
+def test_a_pack_with_nothing_for_a_brainstem_says_so(world):
+    w = world
+    assert "Paper puts nothing into a Brainstem" in json.loads(w.run("--plan-json", "Paper").stdout)["warnings"][0]
+    assert "Nothing new was added" in w.run("Paper").stdout
+    assert "Nothing new was added" not in w.run("A").stdout
+    assert "Nothing new was added" in w.run("A").stdout
+    assert json.loads(w.run("--plan-json", "A", "Starter", "Layer").stdout)["warnings"] == []
 
 
 def test_handover_uses_sighup_and_accepts_fresh_boot(world, monkeypatch):
