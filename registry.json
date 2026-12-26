@@ -1,7 +1,7 @@
 {
   "schema": "grail-layers-registry/1.0",
   "spec": "rapp-static-api/1.1",
-  "generated": "2026-11-04T17:46:53Z",
+  "generated": "2026-12-26T19:14:27Z",
   "pages": "https://kody-w.github.io/grail-layers/",
   "raw": "https://raw.githubusercontent.com/kody-w/grail-layers/main/",
   "summary": {
@@ -11,10 +11,10 @@
   "entries": [
     {
       "name": "install.sh",
-      "sha256": "5eb6b2ccdb235142af0d99d8061535b703dfff910b3c49327e5118cf74b2ad10",
+      "sha256": "4d17c435d8e9fc3eda900e93b73e44739ae48bba735cd3b1951a4086b7776ba2",
       "url": "https://kody-w.github.io/grail-layers/install.sh",
       "raw": "https://raw.githubusercontent.com/kody-w/grail-layers/main/install.sh",
-      "sha8": "5eb6b2ccdb23"
+      "sha8": "4d17c435d8e9"
     },
     {
       "name": "uninstall.sh",
@@ -25,10 +25,10 @@
     },
     {
       "name": "grail_layers.py",
-      "sha256": "77b62b951a9256f75f9f779578a7596793d4995268e9671327f3697af2fb44cb",
+      "sha256": "6de3508dc8d5d715be421173ded013d814b864c2d1374246aff096a1bb77b41d",
       "url": "https://kody-w.github.io/grail-layers/grail_layers.py",
       "raw": "https://raw.githubusercontent.com/kody-w/grail-layers/main/grail_layers.py",
-      "sha8": "77b62b951a92"
+      "sha8": "6de3508dc8d5"
     },
     {
       "name": "hologram.py",
@@ -81,10 +81,10 @@
     },
     {
       "name": "packs.py",
-      "sha256": "131b87e4751204a34d3ca3d47b15eae5848df3b5f276c06bcb6b2ee10d7b2cf9",
+      "sha256": "af295fddcb25f88d72715f5d989289b22bc1a8c466b8ffec3524bc511f6f258f",
       "url": "https://kody-w.github.io/grail-layers/packs.py",
       "raw": "https://raw.githubusercontent.com/kody-w/grail-layers/main/packs.py",
-      "sha8": "131b87e47512"
+      "sha8": "af295fddcb25"
     },
     {
       "name": "add.sh",
@@ -116,10 +116,10 @@
     },
     {
       "name": "skills/rar-easy-mode/SKILL.md",
-      "sha256": "3391f2e26df451102dd1e7aece623cfc9fdc21a527e8edcaa44e8349a9babae5",
+      "sha256": "f239363e56680ec258bf21213ef2d0c9fb47c8d62ca5e6cdf52c5a9fc26c9892",
       "url": "https://kody-w.github.io/grail-layers/skills/rar-easy-mode/SKILL.md",
       "raw": "https://raw.githubusercontent.com/kody-w/grail-layers/main/skills/rar-easy-mode/SKILL.md",
-      "sha8": "3391f2e26df4"
+      "sha8": "f239363e5668"
     },
     {
       "name": "skills/rar-easy-mode/rar_easy_mode_agent.py",
